@@ -7,7 +7,18 @@ from dotenv import load_dotenv
 load_dotenv()
 S3_BUCKET = os.getenv("S3_BUCKET")
 
+
 EXTRAIDO_EM = "2026-11-10"
+FONTES = ["recursos_recebidos", "emendas"]
+cliente_s3 = boto3.client("s3")
+
+def listar_chaves(prefixo): 
+    chaves = set()
+    paginador = cliente_s3.get_paginator("list_objects_v2")
+    for pagina in paginador.paginate(Bucket=S3_BUCKET, Prefix=prefixo):
+        for objeto in pagina.get("Contents", []):
+            chaves.add(objeto["Key"])
+        return chaves
 
 def contagem_por_periodo(fonte): 
     pasta = Path(__file__).parents[1] / "data" / "raw" / fonte
@@ -34,7 +45,19 @@ def chave_do_manifesto(fonte, periodo):
     ano = periodo[:4]
     return f"raw/{fonte}/ano={ano}/extraido_em={EXTRAIDO_EM}/manifesto_{periodo}.json"
 
+def planejar_envio(fonte, existentes):
+    pasta = Path(__file__).parents[1] / "data" / "raw" / fonte
+    a_enviar = []
+    for arquivo in sorted(pasta.glob("*_pagina_*.json")):
+        ano = arquivo.name[:4]
+        chave = f"raw/{fonte}/ano={ano}/extraido_em={EXTRAIDO_EM}/{arquivo.name}"
+        if chave not in existentes:
+            a_enviar.append((arquivo, chave))
+    return a_enviar
+
 if __name__ == "__main__":
-    print(montar_manifesto("recursos_recebidos", "202401", {"paginas": 33, "registros": 482}))
-    print(chave_do_manifesto("recursos_recebidos", "202401"))
-    print(chave_do_manifesto("emendas", "2026"))
+    existentes = {"raw/emendas/ano=2026/extraido_em=2026-11-10/2026_pagina_0001.json"}
+    for fonte in FONTES:
+        a_enviar = planejar_envio(fonte, existentes)
+        print(fonte, "a enviar:", len(a_enviar))
+        print(a_enviar[0][1] if a_enviar else "nada a enviar")
