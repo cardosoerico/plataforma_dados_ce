@@ -1,5 +1,11 @@
 import json 
 from pathlib import Path
+import os
+import boto3
+from dotenv import load_dotenv
+
+load_dotenv()
+S3_BUCKET = os.getenv("S3_BUCKET")
 
 EXTRAIDO_EM = "2026-11-10"
 
