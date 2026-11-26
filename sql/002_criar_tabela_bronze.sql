@@ -18,4 +18,6 @@ CREATE TABLE IF NOT EXISTS bronze.repasses (
     importado_em TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 
-####não usada mais
+-- HISTÓRICO: tabela do desenho antigo (carga via CSV do Portal).
+-- Substituída por bronze.recursos_recebidos (003), que usa as colunas da API.
+-- Mantida só como registro. Pela decisão D1, a bronze do Volume 1 fica no S3.
